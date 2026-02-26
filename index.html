@@ -1,0 +1,852 @@
+<!-- BuzzFeed Stroop Speed Test v1.0 — Paste into CMS embed block -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap');
+
+.stroop-root *{margin:0;padding:0;box-sizing:border-box}
+.stroop-root{
+  font-family:'Outfit',system-ui,sans-serif;
+  max-width:500px;
+  margin:0 auto;
+  padding:12px;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* CARD */
+.stroop-card{
+  background:#0a0a0f;
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+  border:1px solid rgba(255,255,255,0.06);
+}
+.stroop-card::before{
+  content:'';
+  position:absolute;
+  inset:-1px;
+  border-radius:21px;
+  padding:1px;
+  background:linear-gradient(160deg,rgba(255,255,255,0.1),transparent 40%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  pointer-events:none;
+}
+
+/* INTRO SCREEN */
+.stroop-intro{
+  padding:40px 28px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+}
+.stroop-intro-badge{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  font-weight:700;
+  color:#a78bfa;
+  background:rgba(167,139,250,0.1);
+  border:1px solid rgba(167,139,250,0.2);
+  padding:6px 14px;
+  border-radius:100px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.stroop-intro h1{
+  font-size:28px;
+  font-weight:900;
+  color:#f0f0f5;
+  line-height:1.15;
+  letter-spacing:-0.5px;
+}
+.stroop-intro h1 span{
+  background:linear-gradient(135deg,#f87171,#fb923c,#facc15,#4ade80,#60a5fa,#a78bfa);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.stroop-intro-desc{
+  font-size:15px;
+  color:#6b7280;
+  line-height:1.6;
+  max-width:360px;
+}
+.stroop-intro-desc strong{
+  color:#d1d5db;
+  font-weight:700;
+}
+
+/* DEMO */
+.stroop-demo{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  margin:8px 0;
+  padding:20px;
+  background:rgba(255,255,255,0.03);
+  border-radius:14px;
+  width:100%;
+}
+.stroop-demo-word{
+  font-family:'JetBrains Mono',monospace;
+  font-size:36px;
+  font-weight:800;
+  letter-spacing:-1px;
+}
+.stroop-demo-arrow{
+  font-size:20px;
+  color:#4b5563;
+}
+.stroop-demo-answer{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.stroop-demo-swatch{
+  width:28px;height:28px;border-radius:8px;
+}
+.stroop-demo-label{
+  font-size:15px;font-weight:700;color:#9ca3af;
+}
+
+/* START BUTTON */
+.stroop-start{
+  background:linear-gradient(135deg,#6366f1,#8b5cf6);
+  color:white;
+  border:none;
+  border-radius:14px;
+  padding:16px 48px;
+  font-family:'Outfit',system-ui,sans-serif;
+  font-size:17px;
+  font-weight:800;
+  cursor:pointer;
+  letter-spacing:0.3px;
+  transition:transform 0.15s,box-shadow 0.15s;
+  box-shadow:0 4px 24px rgba(99,102,241,0.3);
+  margin-top:4px;
+}
+.stroop-start:hover{transform:translateY(-2px);box-shadow:0 6px 32px rgba(99,102,241,0.4)}
+.stroop-start:active{transform:translateY(0)}
+
+/* GAME SCREEN */
+.stroop-game{display:none;flex-direction:column;padding:0}
+
+/* TOP BAR */
+.stroop-topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:16px 20px;
+}
+.stroop-round{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  font-weight:700;
+  color:#6b7280;
+}
+.stroop-score-display{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  font-weight:700;
+  color:#6b7280;
+}
+.stroop-score-num{color:#4ade80}
+.stroop-wrong-num{color:#f87171}
+
+/* PROGRESS */
+.stroop-progress{
+  height:3px;
+  background:rgba(255,255,255,0.05);
+}
+.stroop-progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,#6366f1,#a78bfa);
+  transition:width 0.3s ease;
+  border-radius:0 2px 2px 0;
+}
+
+/* WORD DISPLAY AREA */
+.stroop-display{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:220px;
+  position:relative;
+  overflow:hidden;
+}
+.stroop-display::before{
+  content:'';
+  position:absolute;
+  width:300px;height:300px;
+  border-radius:50%;
+  background:radial-gradient(circle,var(--glow-color,transparent) 0%,transparent 70%);
+  opacity:0.12;
+  pointer-events:none;
+  transition:opacity 0.3s;
+}
+.stroop-word{
+  font-family:'JetBrains Mono',monospace;
+  font-size:72px;
+  font-weight:800;
+  letter-spacing:-2px;
+  transition:transform 0.1s,opacity 0.15s;
+  position:relative;
+  z-index:1;
+  text-shadow:0 0 60px currentColor;
+}
+.stroop-word.pop-in{
+  animation:stroopPopIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes stroopPopIn{
+  0%{transform:scale(0.5);opacity:0}
+  100%{transform:scale(1);opacity:1}
+}
+
+/* TIMER BAR */
+.stroop-timer-track{
+  height:4px;
+  background:rgba(255,255,255,0.05);
+  margin:0 20px;
+  border-radius:4px;
+  overflow:hidden;
+}
+.stroop-timer-fill{
+  height:100%;
+  background:#6366f1;
+  border-radius:4px;
+  transition:width linear,background-color 0.3s;
+}
+
+/* INSTRUCTION */
+.stroop-instruction{
+  text-align:center;
+  padding:12px 20px 4px;
+  font-size:14px;
+  font-weight:600;
+  color:#4b5563;
+  letter-spacing:0.5px;
+}
+
+/* COLOR BUTTONS */
+.stroop-buttons{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  padding:16px 20px 24px;
+}
+.stroop-btn{
+  border:none;
+  border-radius:14px;
+  padding:18px 8px;
+  font-family:'Outfit',system-ui,sans-serif;
+  font-size:16px;
+  font-weight:800;
+  cursor:pointer;
+  color:white;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  position:relative;
+  overflow:hidden;
+  transition:transform 0.1s,box-shadow 0.15s;
+}
+.stroop-btn::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(255,255,255,0.15) 0%,transparent 50%);
+  pointer-events:none;
+}
+.stroop-btn:hover{transform:translateY(-2px)}
+.stroop-btn:active{transform:scale(0.96)}
+.stroop-btn.flash-correct{animation:flashCorrect 0.35s ease}
+.stroop-btn.flash-wrong{animation:flashWrong 0.4s ease}
+@keyframes flashCorrect{
+  0%{box-shadow:0 0 0 0 rgba(74,222,128,0.6)}
+  50%{box-shadow:0 0 0 8px rgba(74,222,128,0.3)}
+  100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}
+}
+@keyframes flashWrong{
+  0%,100%{transform:translateX(0)}
+  15%{transform:translateX(-6px)}
+  30%{transform:translateX(6px)}
+  45%{transform:translateX(-4px)}
+  60%{transform:translateX(4px)}
+  75%{transform:translateX(-2px)}
+}
+
+/* FEEDBACK OVERLAY */
+.stroop-feedback{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(0);
+  font-family:'JetBrains Mono',monospace;
+  font-size:18px;
+  font-weight:800;
+  padding:8px 20px;
+  border-radius:10px;
+  z-index:10;
+  pointer-events:none;
+  opacity:0;
+}
+.stroop-feedback.show{
+  animation:feedbackPop 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes feedbackPop{
+  0%{transform:translate(-50%,-50%) scale(0);opacity:0}
+  30%{transform:translate(-50%,-50%) scale(1.1);opacity:1}
+  50%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  100%{transform:translate(-50%,-80%) scale(0.9);opacity:0}
+}
+
+/* CARD SHAKE */
+.stroop-card.shake{animation:cardShake 0.4s ease}
+@keyframes cardShake{
+  0%,100%{transform:translateX(0)}
+  15%{transform:translateX(-4px)}
+  30%{transform:translateX(4px)}
+  45%{transform:translateX(-3px)}
+  60%{transform:translateX(3px)}
+}
+
+/* SCREEN FLASH */
+.stroop-flash{
+  position:absolute;inset:0;
+  pointer-events:none;
+  opacity:0;
+  border-radius:20px;
+  z-index:5;
+}
+.stroop-flash.correct{
+  background:radial-gradient(circle at center,rgba(74,222,128,0.2),transparent 70%);
+  animation:screenFlash 0.35s ease;
+}
+.stroop-flash.wrong{
+  background:radial-gradient(circle at center,rgba(248,113,113,0.2),transparent 70%);
+  animation:screenFlash 0.35s ease;
+}
+@keyframes screenFlash{
+  0%{opacity:0}
+  30%{opacity:1}
+  100%{opacity:0}
+}
+
+/* RESULT SCREEN */
+.stroop-result{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  padding:36px 28px;
+  text-align:center;
+  gap:16px;
+}
+.stroop-result-emoji{font-size:56px;line-height:1}
+.stroop-result h2{
+  font-size:26px;
+  font-weight:900;
+  color:#f0f0f5;
+  line-height:1.2;
+}
+.stroop-result-subtitle{
+  font-size:15px;
+  color:#9ca3af;
+  line-height:1.5;
+  max-width:340px;
+}
+.stroop-result-score{
+  font-family:'JetBrains Mono',monospace;
+  font-size:64px;
+  font-weight:800;
+  background:linear-gradient(135deg,#6366f1,#a78bfa,#f472b6);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  line-height:1;
+}
+.stroop-result-of{
+  font-size:18px;
+  color:#4b5563;
+  font-weight:700;
+  margin-top:-8px;
+}
+.stroop-result-stats{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:12px;
+  width:100%;
+  padding:16px;
+  background:rgba(255,255,255,0.03);
+  border-radius:14px;
+  margin-top:4px;
+}
+.stroop-rstat{text-align:center}
+.stroop-rstat-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:22px;
+  font-weight:800;
+  color:#e5e7eb;
+}
+.stroop-rstat-label{
+  font-size:11px;
+  font-weight:600;
+  color:#6b7280;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  margin-top:2px;
+}
+
+/* GRADE BAR */
+.stroop-grade-wrap{
+  width:100%;
+  margin-top:4px;
+}
+.stroop-grade-bar{
+  height:8px;
+  background:rgba(255,255,255,0.05);
+  border-radius:8px;
+  overflow:hidden;
+  position:relative;
+}
+.stroop-grade-fill{
+  height:100%;
+  border-radius:8px;
+  transition:width 1s cubic-bezier(0.34,1.56,0.64,1);
+}
+.stroop-grade-labels{
+  display:flex;
+  justify-content:space-between;
+  margin-top:6px;
+  font-size:10px;
+  font-weight:700;
+  color:#4b5563;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+
+/* RETRY */
+.stroop-retry{
+  background:rgba(255,255,255,0.08);
+  color:#e5e7eb;
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:14px;
+  padding:14px 40px;
+  font-family:'Outfit',system-ui,sans-serif;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background 0.15s;
+  margin-top:4px;
+}
+.stroop-retry:hover{background:rgba(255,255,255,0.12)}
+
+/* SPEED INDICATOR */
+.stroop-speed{
+  position:absolute;
+  top:12px;right:20px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  font-weight:700;
+  color:#6366f1;
+  opacity:0.6;
+  letter-spacing:0.5px;
+}
+
+/* COUNTDOWN */
+.stroop-countdown{
+  display:none;
+  align-items:center;
+  justify-content:center;
+  min-height:350px;
+  position:relative;
+}
+.stroop-countdown-num{
+  font-family:'JetBrains Mono',monospace;
+  font-size:96px;
+  font-weight:800;
+  color:#6366f1;
+  animation:countPulse 0.7s ease;
+  text-shadow:0 0 80px rgba(99,102,241,0.4);
+}
+@keyframes countPulse{
+  0%{transform:scale(1.5);opacity:0}
+  50%{opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+
+/* RESPONSIVE */
+@media(max-width:420px){
+  .stroop-root{padding:8px}
+  .stroop-word{font-size:56px}
+  .stroop-intro h1{font-size:24px}
+  .stroop-btn{padding:15px 8px;font-size:14px}
+  .stroop-result-score{font-size:52px}
+}
+</style>
+
+<div class="stroop-root" id="stroopRoot">
+  <div class="stroop-card" id="stroopCard">
+    <div class="stroop-flash" id="stroopFlash"></div>
+
+    <!-- INTRO -->
+    <div class="stroop-intro" id="stroopIntro">
+      <div class="stroop-intro-badge">Neuroscience Challenge</div>
+      <h1>The <span>Stroop</span> Speed Test</h1>
+      <p class="stroop-intro-desc">
+        You'll see color words displayed in <strong>the wrong color</strong>. 
+        Tap the <strong>color you see</strong>, not the word you read. 
+        It speeds up. Your brain <em>will</em> fight you.
+      </p>
+      <div class="stroop-demo">
+        <span class="stroop-demo-word" style="color:#3b82f6">RED</span>
+        <span class="stroop-demo-arrow">→</span>
+        <div class="stroop-demo-answer">
+          <div class="stroop-demo-swatch" style="background:#3b82f6"></div>
+          <span class="stroop-demo-label">Tap BLUE</span>
+        </div>
+      </div>
+      <button class="stroop-start" id="stroopStartBtn">Start Test</button>
+    </div>
+
+    <!-- COUNTDOWN -->
+    <div class="stroop-countdown" id="stroopCountdown">
+      <span class="stroop-countdown-num" id="stroopCountNum">3</span>
+    </div>
+
+    <!-- GAME -->
+    <div class="stroop-game" id="stroopGame">
+      <div class="stroop-topbar">
+        <span class="stroop-round" id="stroopRound">1 / 25</span>
+        <span class="stroop-score-display">
+          <span class="stroop-score-num" id="stroopCorrect">0</span> ✓ &nbsp;
+          <span class="stroop-wrong-num" id="stroopWrong">0</span> ✗
+        </span>
+      </div>
+      <div class="stroop-progress"><div class="stroop-progress-fill" id="stroopProgress"></div></div>
+
+      <div class="stroop-display" id="stroopDisplay">
+        <span class="stroop-word" id="stroopWord">RED</span>
+        <div class="stroop-feedback" id="stroopFeedback"></div>
+        <span class="stroop-speed" id="stroopSpeed"></span>
+      </div>
+
+      <div class="stroop-timer-track"><div class="stroop-timer-fill" id="stroopTimer"></div></div>
+      <div class="stroop-instruction">TAP THE COLOR YOU SEE ↓</div>
+      <div class="stroop-buttons" id="stroopButtons"></div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="stroop-result" id="stroopResult">
+      <div class="stroop-result-emoji" id="resultEmoji">🧠</div>
+      <h2 id="resultTitle">—</h2>
+      <div class="stroop-result-score" id="resultScore">0</div>
+      <div class="stroop-result-of">out of 25</div>
+      <p class="stroop-result-subtitle" id="resultSub">—</p>
+      <div class="stroop-result-stats">
+        <div class="stroop-rstat">
+          <div class="stroop-rstat-val" id="resultAccuracy">0%</div>
+          <div class="stroop-rstat-label">Accuracy</div>
+        </div>
+        <div class="stroop-rstat">
+          <div class="stroop-rstat-val" id="resultAvgTime">0ms</div>
+          <div class="stroop-rstat-label">Avg Speed</div>
+        </div>
+        <div class="stroop-rstat">
+          <div class="stroop-rstat-val" id="resultStreak">0</div>
+          <div class="stroop-rstat-label">Fastest</div>
+        </div>
+      </div>
+      <div class="stroop-grade-wrap">
+        <div class="stroop-grade-bar"><div class="stroop-grade-fill" id="resultGradeFill"></div></div>
+        <div class="stroop-grade-labels">
+          <span>Slow</span><span>Average</span><span>Fast</span><span>Exceptional</span>
+        </div>
+      </div>
+      <button class="stroop-retry" id="stroopRetry">Try Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const COLORS = [
+    {name:'RED',    hex:'#ef4444', btn:'#dc2626'},
+    {name:'BLUE',   hex:'#3b82f6', btn:'#2563eb'},
+    {name:'GREEN',  hex:'#22c55e', btn:'#16a34a'},
+    {name:'YELLOW', hex:'#eab308', btn:'#ca8a04'},
+    {name:'PURPLE', hex:'#a855f7', btn:'#9333ea'},
+    {name:'PINK',   hex:'#ec4899', btn:'#db2777'},
+  ];
+
+  const TOTAL_ROUNDS = 25;
+  // Time limit per round in ms — starts generous, decreases
+  const TIME_START = 3200;
+  const TIME_END = 1400;
+  const TIME_STEP = (TIME_START - TIME_END) / (TOTAL_ROUNDS - 1);
+
+  let round = 0, correct = 0, wrong = 0, fastestRT = Infinity;
+  let reactionTimes = [];
+  let roundStartTime = 0;
+  let timerRAF = null, timerStart = 0, timerDuration = 0;
+  let canAnswer = false;
+  let currentAnswer = null; // the COLOR the user should tap
+
+  // DOM refs
+  const $card = document.getElementById('stroopCard');
+  const $intro = document.getElementById('stroopIntro');
+  const $countdown = document.getElementById('stroopCountdown');
+  const $countNum = document.getElementById('stroopCountNum');
+  const $game = document.getElementById('stroopGame');
+  const $result = document.getElementById('stroopResult');
+  const $word = document.getElementById('stroopWord');
+  const $display = document.getElementById('stroopDisplay');
+  const $round = document.getElementById('stroopRound');
+  const $correct = document.getElementById('stroopCorrect');
+  const $wrong = document.getElementById('stroopWrong');
+  const $progress = document.getElementById('stroopProgress');
+  const $timer = document.getElementById('stroopTimer');
+  const $flash = document.getElementById('stroopFlash');
+  const $feedback = document.getElementById('stroopFeedback');
+  const $buttons = document.getElementById('stroopButtons');
+  const $speed = document.getElementById('stroopSpeed');
+
+  // Build color buttons
+  COLORS.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'stroop-btn';
+    btn.style.background = c.btn;
+    btn.style.boxShadow = '0 4px 16px ' + c.btn + '44';
+    btn.textContent = c.name;
+    btn.dataset.color = c.name;
+    btn.addEventListener('click', () => handleAnswer(c.name, btn));
+    // Prevent double-tap zoom on mobile
+    btn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      handleAnswer(c.name, btn);
+    });
+    $buttons.appendChild(btn);
+  });
+
+  // START
+  document.getElementById('stroopStartBtn').addEventListener('click', startCountdown);
+  document.getElementById('stroopRetry').addEventListener('click', () => {
+    $result.style.display = 'none';
+    startCountdown();
+  });
+
+  function startCountdown(){
+    round = 0; correct = 0; wrong = 0; fastestRT = Infinity;
+    reactionTimes = [];
+    $correct.textContent = '0';
+    $wrong.textContent = '0';
+
+    $intro.style.display = 'none';
+    $game.style.display = 'none';
+    $result.style.display = 'none';
+    $countdown.style.display = 'flex';
+
+    let count = 3;
+    $countNum.textContent = count;
+    $countNum.style.animation = 'none';
+    void $countNum.offsetWidth;
+    $countNum.style.animation = 'countPulse 0.7s ease';
+
+    const iv = setInterval(() => {
+      count--;
+      if(count <= 0){
+        clearInterval(iv);
+        $countdown.style.display = 'none';
+        $game.style.display = 'flex';
+        nextRound();
+      } else {
+        $countNum.textContent = count;
+        $countNum.style.animation = 'none';
+        void $countNum.offsetWidth;
+        $countNum.style.animation = 'countPulse 0.7s ease';
+      }
+    }, 750);
+  }
+
+  function getTimeForRound(r){
+    return TIME_START - (r * TIME_STEP);
+  }
+
+  function nextRound(){
+    if(round >= TOTAL_ROUNDS){ showResult(); return; }
+
+    // Pick a word and a DIFFERENT display color
+    const wordIdx = Math.floor(Math.random() * COLORS.length);
+    let colorIdx = wordIdx;
+    while(colorIdx === wordIdx) colorIdx = Math.floor(Math.random() * COLORS.length);
+
+    const wordText = COLORS[wordIdx].name;
+    const displayColor = COLORS[colorIdx];
+
+    currentAnswer = displayColor.name;
+
+    $word.textContent = wordText;
+    $word.style.color = displayColor.hex;
+    $display.style.setProperty('--glow-color', displayColor.hex);
+
+    // Pop animation
+    $word.classList.remove('pop-in');
+    void $word.offsetWidth;
+    $word.classList.add('pop-in');
+
+    // Update UI
+    $round.textContent = (round + 1) + ' / ' + TOTAL_ROUNDS;
+    $progress.style.width = ((round / TOTAL_ROUNDS) * 100) + '%';
+
+    // Speed label
+    const tl = getTimeForRound(round);
+    if(round < 5) $speed.textContent = '';
+    else if(round < 10) $speed.textContent = '⚡ FASTER';
+    else if(round < 18) $speed.textContent = '⚡⚡ SPEED UP';
+    else $speed.textContent = '⚡⚡⚡ MAX SPEED';
+
+    // Start timer
+    timerDuration = tl;
+    timerStart = performance.now();
+    roundStartTime = timerStart;
+    canAnswer = true;
+
+    $timer.style.transition = 'none';
+    $timer.style.width = '100%';
+    $timer.style.backgroundColor = '#6366f1';
+    void $timer.offsetWidth;
+
+    cancelAnimationFrame(timerRAF);
+    tickTimer();
+  }
+
+  function tickTimer(){
+    const elapsed = performance.now() - timerStart;
+    const pct = Math.max(0, 1 - elapsed / timerDuration);
+    $timer.style.width = (pct * 100) + '%';
+
+    // Color shift as time runs out
+    if(pct < 0.3) $timer.style.backgroundColor = '#ef4444';
+    else if(pct < 0.5) $timer.style.backgroundColor = '#f97316';
+    else $timer.style.backgroundColor = '#6366f1';
+
+    if(pct <= 0){
+      // Time's up — counts as wrong
+      canAnswer = false;
+      wrong++;
+      $wrong.textContent = wrong;
+      showFeedback(false, 'TIME\'S UP');
+      flashScreen(false);
+
+      setTimeout(() => { round++; nextRound(); }, 600);
+      return;
+    }
+    timerRAF = requestAnimationFrame(tickTimer);
+  }
+
+  function handleAnswer(colorName, btnEl){
+    if(!canAnswer) return;
+    canAnswer = false;
+    cancelAnimationFrame(timerRAF);
+
+    const rt = performance.now() - roundStartTime;
+    reactionTimes.push(rt);
+
+    const isCorrect = colorName === currentAnswer;
+
+    if(isCorrect){
+      correct++;
+      if(rt < fastestRT) fastestRT = rt;
+      $correct.textContent = correct;
+      btnEl.classList.remove('flash-correct');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('flash-correct');
+      showFeedback(true, rt < 600 ? 'FAST! ' + Math.round(rt) + 'ms' : Math.round(rt) + 'ms');
+      flashScreen(true);
+    } else {
+      wrong++;
+      $wrong.textContent = wrong;
+      btnEl.classList.remove('flash-wrong');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('flash-wrong');
+      $card.classList.remove('shake');
+      void $card.offsetWidth;
+      $card.classList.add('shake');
+      showFeedback(false, 'WRONG');
+      flashScreen(false);
+    }
+
+    setTimeout(() => { round++; nextRound(); }, isCorrect ? 400 : 700);
+  }
+
+  function showFeedback(isCorrect, text){
+    $feedback.textContent = text;
+    $feedback.style.color = isCorrect ? '#4ade80' : '#f87171';
+    $feedback.style.background = isCorrect ? 'rgba(74,222,128,0.1)' : 'rgba(248,113,113,0.1)';
+    $feedback.className = 'stroop-feedback show';
+    setTimeout(() => { $feedback.className = 'stroop-feedback'; }, 600);
+  }
+
+  function flashScreen(isCorrect){
+    $flash.className = 'stroop-flash ' + (isCorrect ? 'correct' : 'wrong');
+    setTimeout(() => { $flash.className = 'stroop-flash'; }, 350);
+  }
+
+  function showResult(){
+    $game.style.display = 'none';
+    $result.style.display = 'flex';
+
+    const pct = Math.round((correct / TOTAL_ROUNDS) * 100);
+    const avgRT = reactionTimes.length ? Math.round(reactionTimes.reduce((a,b)=>a+b,0) / reactionTimes.length) : 0;
+
+    document.getElementById('resultScore').textContent = correct;
+    document.getElementById('resultAccuracy').textContent = pct + '%';
+    document.getElementById('resultAvgTime').textContent = avgRT + 'ms';
+    document.getElementById('resultStreak').textContent = fastestRT === Infinity ? '—' : Math.round(fastestRT) + 'ms';
+
+    // Composite score: accuracy matters most, but speed separates tiers
+    // Score = (correct/total)*70 + speedBonus*30
+    // speedBonus scales from 0 (avg 2000ms+) to 1 (avg 350ms or under)
+    const speedBonus = Math.max(0, Math.min(1, (2000 - avgRT) / 1650));
+    const composite = (correct / TOTAL_ROUNDS) * 70 + speedBonus * 30;
+
+    let emoji, title, sub, gradePct, gradeColor;
+    if(composite >= 92){
+      emoji = '🧠'; title = 'Exceptional Visual Processing';
+      sub = 'Perfect or near-perfect accuracy with elite reaction speed. Your prefrontal cortex barely flinches at the Stroop interference.';
+      gradePct = 95; gradeColor = 'linear-gradient(90deg,#6366f1,#a78bfa,#f472b6)';
+    } else if(composite >= 80){
+      emoji = '⚡'; title = 'Seriously Fast Color-Brain';
+      if(correct === TOTAL_ROUNDS){
+        sub = 'You got them all right, but your average speed of ' + avgRT + 'ms tells the real story. Under 500ms average is where it gets truly impressive. Try again?';
+      } else {
+        sub = 'Strong accuracy with solid speed. You\'re overriding the Stroop effect well, but there\'s another gear to find.';
+      }
+      gradePct = 76; gradeColor = 'linear-gradient(90deg,#6366f1,#22c55e)';
+    } else if(composite >= 60){
+      emoji = '🎯'; title = 'Solid — Right in the Middle';
+      sub = 'This is where the Stroop effect really bites. Your brain reads the word before it sees the color — fighting that takes practice.';
+      gradePct = 50; gradeColor = 'linear-gradient(90deg,#6366f1,#eab308)';
+    } else if(composite >= 40){
+      emoji = '🌀'; title = 'The Stroop Effect Got You';
+      sub = 'Don\'t worry — this is a real neuroscience phenomenon from 1935. Your brain literally can\'t help reading the word first. Retake it and watch yourself improve.';
+      gradePct = 28; gradeColor = 'linear-gradient(90deg,#6366f1,#f97316)';
+    } else {
+      emoji = '😵‍💫'; title = 'Your Brain Chose Chaos';
+      sub = 'The color-word conflict completely overwhelmed your processing. The good news? This is one of the fastest-improving cognitive tasks there is. Go again.';
+      gradePct = 12; gradeColor = 'linear-gradient(90deg,#ef4444,#f97316)';
+    }
+
+    document.getElementById('resultEmoji').textContent = emoji;
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultSub').textContent = sub;
+
+    const $fill = document.getElementById('resultGradeFill');
+    $fill.style.width = '0%';
+    $fill.style.background = gradeColor;
+    setTimeout(() => { $fill.style.width = gradePct + '%'; }, 100);
+  }
+})();
+</script>
